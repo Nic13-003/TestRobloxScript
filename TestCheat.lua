@@ -1,58 +1,118 @@
-
--- Simple Player ESP
--- StarterPlayerScripts > LocalScript
-
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local CoreGui = game:GetService("CoreGui")
 
-local function createESP(player)
-    if player == LocalPlayer then return end
 
-    local function onCharacter(character)
-        if character:FindFirstChild("PlayerESP") then
-            return
+--// REMOVE OLD GUI
+local function ClearOldUI()
+    local nameToFind = "NothingHubScript"
+    
+    for _, v in pairs(PlayerGui:GetChildren()) do
+        if v.Name == nameToFind then
+            v:Destroy()
         end
-
-        local highlight = Instance.new("Highlight")
-        highlight.Name = "PlayerESP"
-        highlight.FillColor = Color3.fromRGB(0, 255, 100)
-        highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
-        highlight.FillTransparency = 0.7
-        highlight.OutlineTransparency = 0
-        highlight.Adornee = character
-        highlight.Parent = character
-
-        local head = character:WaitForChild("Head", 5)
-        if not head then return end
-
-        local billboard = Instance.new("BillboardGui")
-        billboard.Name = "PlayerESPName"
-        billboard.Size = UDim2.fromOffset(180, 35)
-        billboard.StudsOffset = Vector3.new(0, 2.5, 0)
-        billboard.AlwaysOnTop = true
-        billboard.Adornee = head
-        billboard.Parent = head
-
-        local label = Instance.new("TextLabel")
-        label.Size = UDim2.fromScale(1, 1)
-        label.BackgroundTransparency = 1
-        label.Text = player.DisplayName .. " (@" .. player.Name .. ")"
-        label.TextColor3 = Color3.fromRGB(0, 255, 100)
-        label.TextStrokeTransparency = 0
-        label.TextScaled = true
-        label.Font = Enum.Font.GothamBold
-        label.Parent = billboard
     end
+    
+    pcall(function()
+        for _, v in pairs(CoreGui:GetChildren()) do
+            if v.Name == nameToFind then
+                v:Destroy()
+            end
+        end
+    end)
+end
+ClearOldUI()
 
-    player.CharacterAdded:Connect(onCharacter)
+--// MAKE NEW GUI
+local CheatingGui = Instance.new("ScreenGui")
+CheatingGui.Name = "NothingHubScript"
+CheatingGui.Parent = PlayerGui
+CheatingGui.Enabled = true
+CheatingGui.ResetOnSpawn = false
 
-    if player.Character then
-        onCharacter(player.Character)
-    end
+--// OPEN FUNCTIONS
+
+local function CreateFrame()
+-- MAIN FRAME
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = CheatingGui
+MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+MainFrame.Size = UDim2.new(0, 600, 0, 400)
+MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(57, 57, 57)
+MainFrame.BackgroundTransparency = 0.1
+
+local MainFrameUICorner = Instance.new("UICorner")
+MainFrameUICorner.CornerRadius = UDim.new(0, 4)
+MainFrameUICorner.Parent = MainFrame
+
+local MainFrameUIStroke = Instance.new("UIStroke")
+MainFrameUIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+MainFrameUIStroke.Color = Color3.fromRGB(0, 0, 0)
+MainFrameUIStroke.Thickness = 2
+MainFrameUIStroke.Parent = MainFrame
+
+-- FRAME DRAG SCRIPT
+local UserInputService = game:GetService("UserInputService")
+local dragging, dragInput, dragStart, startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 end
 
-for _, player in ipairs(Players:GetPlayers()) do
-    createESP(player)
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+MainFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
 end
 
-Players.PlayerAdded:Connect(createESP)
+local function CreateModule()
+    --// LOADING LABEL
+    local LoadingText = Instance.new("TextLabel")
+    LoadingText.Name = "LoadingText"
+    LoadingText.Parent = CheatingGui
+    LoadingText.AnchorPoint = Vector2.new(0.5, 0.5)
+    LoadingText.Size = UDim2.new(0, 400, 0, 50)
+    LoadingText.Position = UDim2.new(0.5, 0, 0.5, 0)
+    LoadingText.BackgroundTransparency = 1
+    LoadingText.TextScaled = true
+    LoadingText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    LoadingText.Text = "Loading Frame..."
+    LoadingText.TextStrokeTransparency = 0
+    --Loading Text UISTROKE
+    local LLUIStroke = Instance.new("UIStroke", LoadingText)
+    LLUIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    LLUIStroke.Color = Color3.fromRGB(0, 0, 0)
+    LLUIStroke.Thickness = 2
+    LLUIStroke.Parent = MainFrame
+    
+    task.wait(3)
+    LoadingText:Destroy()
+    CreateFrame()
+end
+
+CreateModule()
